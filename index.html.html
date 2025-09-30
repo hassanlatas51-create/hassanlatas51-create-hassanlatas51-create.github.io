@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Attendance Tracker</title>
+    
+    <!-- PWA Setup -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.0/dist/qrious.min.js"></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --light: #f9fafb;
+            --dark: #1f2937;
+            --gray: #6b7280;
+            --light-gray: #e5e7eb;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f3f4f6;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 1rem 0;
+            margin-bottom: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+        
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 20px;
+        }
+        
+        nav a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: background-color 0.3s;
+        }
+        
+        nav a:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .active {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 20px;
+            margin-bottom: 2rem;
+        }
+        
+        .sidebar {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+        }
+        
+        .sidebar h3 {
+            margin-bottom: 15px;
+            color: var(--primary);
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--light-gray);
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin-bottom: 10px;
+        }
+        
+        .sidebar a {
+            text-decoration: none;
+            color: var(--dark);
+            padding: 10px 15px;
+            display: block;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+        
+        .sidebar a:hover, .sidebar a.active {
+            background-color: var(--light);
+            color: var(--primary);
+            font-weight: 500;
+        }
+        
+        .content {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .content h2 {
+            margin-bottom: 20px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--light-gray);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            background-color: var(--primary-dark);
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #059669;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger);
+        }
+        
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .card h3 {
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+        
+        .qr-scanner {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        #qr-video {
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            border: 2px solid var(--light-gray);
+            border-radius: 8px;
+            margin: 0 auto;
+        }
+        
+        .student-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            background-color: var(--light);
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .student-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--primary);
+        }
+        
+        .attendance-list {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        .attendance-list th,
+        .attendance-list td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--light-gray);
+        }
+        
+        .attendance-list th {
+            background-color: var(--light);
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .attendance-list tr:hover {
+            background-color: var(--light);
+        }
+        
+        .status-present {
+            color: var(--secondary);
+            font-weight: 600;
+        }
+        
+        .status-absent {
+            color: var(--danger);
+            font-weight: 600;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--light-gray);
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 6px 6px 0 0;
+            background-color: var(--light);
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background-color: white;
+            border-bottom: 2px solid var(--primary);
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .notification {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            nav ul {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <span>🎓</span>
+                <span>Student Attendance Tracker</span>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="#" class="active">Dashboard</a></li>
+                    <li><a href="#">Students</a></li>
+                    <li><a href="#">Courses</a></li>
+                    <li><a href="#">Reports</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="main-content">
+            <div class="sidebar">
+                <h3>Navigation</h3>
+                <ul>
+                    <li><a href="#" class="active" onclick="showSection('dashboard')">Dashboard</a></li>
+                    <li><a href="#" onclick="showSection('student-registration')">Student Registration</a></li>
+                    <li><a href="#" onclick="showSection('qr-scanner')">QR Scanner</a></li>
+                    <li><a href="#" onclick="showSection('courses')">Courses</a></li>
+                    <li><a href="#" onclick="showSection('schedule')">Schedule</a></li>
+                    <li><a href="#" onclick="showSection('reports')">Attendance Reports</a></li>
+                    <li><a href="#" onclick="showSection('settings')">Settings</a></li>
+                </ul>
+            </div>
+
+            <div class="content">
+                <!-- Dashboard Section -->
+                <div id="dashboard" class="section active">
+                    <h2>📊 Dashboard</h2>
+                    <div class="notification">
+                        <strong>Welcome!</strong> Use the QR scanner to mark student attendance for today's classes.
+                    </div>
+                    
+                    <div class="tabs">
+                        <div class="tab active" onclick="switchTab('today-classes', this)">Today's Classes</div>
+                        <div class="tab" onclick="switchTab('upcoming', this)">Upcoming</div>
+                        <div class="tab" onclick="switchTab('recent', this)">Recent</div>
+                    </div>
+                    
+                    <div id="today-classes" class="tab-content active">
+                        <div class="card">
+                            <h3>Mathematics 101 - 10:00 AM</h3>
+                            <p>Room: A201 | Instructor: Dr. Smith</p>
+                            <button class="btn" onclick="showSection('qr-scanner')">
+                                📱 Start Attendance
+                            </button>
+                        </div>
+                        <div class="card">
+                            <h3>Physics 202 - 2:00 PM</h3>
+                            <p>Room: B105 | Instructor: Prof. Johnson</p>
+                            <button class="btn" onclick="showSection('qr-scanner')">
+                                📱 Start Attendance
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="upcoming" class="tab-content">
+                        <p>No upcoming classes scheduled.</p>
+                    </div>
+                    
+                    <div id="recent" class="tab-content">
+                        <table class="attendance-list">
+                            <thead>
+                                <tr>
+                                    <th>Course</th>
+                                    <th>Date</th>
+                                    <th>Students Present</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Mathematics 101</td>
+                                    <td>2024-01-15</td>
+                                    <td>24/30</td>
+                                    <td class="status-present">Completed</td>
+                                </tr>
+                                <tr>
+                                    <td>Physics 202</td>
+                                    <td>2024-01-15</td>
+                                    <td>28/30</td>
+                                    <td class="status-present">Completed</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Student Registration Section -->
+                <div id="student-registration" class="section hidden">
+                    <h2>📝 Student Registration</h2>
+                    <form id="registration-form">
+                        <div class="form-group">
+                            <label for="student-name">Full Name</label>
+                            <input type="text" id="student-name" placeholder="Enter student's full name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="student-email">Email Address</label>
+                            <input type="email" id="student-email" placeholder="Enter student's email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="student-id">Student ID</label>
+                            <input type="text" id="student-id" placeholder="Enter student ID" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="student-photo">Profile Photo</label>
+                            <input type="file" id="student-photo" accept="image/*" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="student-course">Course</label>
+                            <select id="student-course" required>
+                                <option value="">Select a course</option>
+                                <option value="math101">Mathematics 101</option>
+                                <option value="physics202">Physics 202</option>
+                                <option value="chemistry101">Chemistry 101</option>
+                                <option value="biology201">Biology 201</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn">Register Student</button>
+                    </form>
+                    
+                    <div class="card" id="qr-preview" style="display: none;">
+                        <h3>Generated QR Code</h3>
+                        <p>This QR code contains the student's information for attendance tracking.</p>
+                        <canvas id="qr-canvas" style="width: 200px; height: 200px; margin: 20px auto; display: block;"></canvas>
+                        <button class="btn" onclick="downloadQR()">Download QR Code</button>
+                    </div>
+                </div>
+
+                <!-- QR Scanner Section -->
+                <div id="qr-scanner" class="section hidden">
+                    <h2>📱 QR Code Scanner</h2>
+                    <div class="notification">
+                        Point your camera at a student's QR code to register their attendance.
+                    </div>
+                    
+                    <div class="qr-scanner">
+                        <video id="qr-video" autoplay playsinline></video>
+                        <p id="qr-status">Initializing camera...</p>
+                    </div>
+                    
+                    <div id="student-info-display" class="student-info hidden">
+                        <img id="student-avatar" src="" alt="Student Photo" class="student-avatar">
+                        <div>
+                            <h3 id="student-name-display">Student Name</h3>
+                            <p id="student-id-display">Student ID: 12345</p>
+                            <p id="student-course-display">Course: Mathematics 101</p>
+                            <button class="btn btn-secondary" onclick="markAttendance()">
+                                ✅ Mark Present
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Courses Section -->
+                <div id="courses" class="section hidden">
+                    <h2>📚 Courses Management</h2>
+                    <button class="btn" onclick="showAddCourseForm()">+ Add New Course</button>
+                    
+                    <div id="add-course-form" class="card hidden">
+                        <h3>Add New Course</h3>
+                        <div class="form-group">
+                            <label for="course-name">Course Name</label>
+                            <input type="text" id="course-name" placeholder="Enter course name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="course-code">Course Code</label>
+                            <input type="text" id="course-code" placeholder="Enter course code" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="course-instructor">Instructor</label>
+                            <input type="text" id="course-instructor" placeholder="Enter instructor name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="course-credits">Credits</label>
+                            <input type="number" id="course-credits" min="1" max="6" value="3" required>
+                        </div>
+                        <button class="btn" onclick="addCourse()">Add Course</button>
+                        <button class="btn btn-danger" onclick="hideAddCourseForm()">Cancel</button>
+                    </div>
+                    
+                    <div class="card">
+                        <h3>Current Courses</h3>
+                        <table class="attendance-list">
+                            <thead>
+                                <tr>
+                                    <th>Course Name</th>
+                                    <th>Code</th>
+                                    <th>Instructor</th>
+                                    <th>Credits</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="courses-list">
+                                <tr>
+                                    <td>Mathematics 101</td>
+                                    <td>MATH101</td>
+                                    <td>Dr. Smith</td>
+                                    <td>3</td>
+                                    <td>
+                                        <button class="btn" style="padding: 6px 12px; font-size: 14px;">Edit</button>
+                                        <button class="btn btn-danger" style="padding: 6px 12px; font-size: 14px;">Delete</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Physics 202</td>
+                                    <td>PHYS202</td>
+                                    <td>Prof. Johnson</td>
+                                    <td>4</td>
+                                    <td>
+                                        <button class="btn" style="padding: 6px 12px; font-size: 14px;">Edit</button>
+                                        <button class="btn btn-danger" style="padding: 6px 12px; font-size: 14px;">Delete</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Schedule Section -->
+                <div id="schedule" class="section hidden">
+                    <h2>📅 Class Schedule</h2>
+                    <button class="btn" onclick="showAddScheduleForm()">+ Add Schedule</button>
+                    
+                    <div id="add-schedule-form" class="card hidden">
+                        <h3>Add Class Schedule</h3>
+                        <div class="form-group">
+                            <label for="schedule-course">Course</label>
+                            <select id="schedule-course" required>
+                                <option value="">Select course</option>
+                                <option value="math101">Mathematics 101</option>
+                                <option value="physics202">Physics 202</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="schedule-day">Day of Week</label>
+                            <select id="schedule-day" required>
+                                <option value="">Select day</option>
+                                <option value="monday">Monday</option>
+                                <option value="tuesday">Tuesday</option>
+                                <option value="wednesday">Wednesday</option>
+                                <option value="thursday">Thursday</option>
+                                <option value="friday">Friday</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="schedule-time">Time</label>
+                            <input type="time" id="schedule-time" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="schedule-room">Room</label>
+                            <input type="text" id="schedule-room" placeholder="Enter room number" required>
+                        </div>
+                        <button class="btn" onclick="addSchedule()">Add Schedule</button>
+                        <button class="btn btn-danger" onclick="hideAddScheduleForm()">Cancel</button>
+                    </div>
+                    
+                    <div class="card">
+                        <h3>Weekly Schedule</h3>
+                        <table class="attendance-list">
+                            <thead>
+                                <tr>
+                                    <th>Course</th>
+                                    <th>Day</th>
+                                    <th>Time</th>
+                                    <th>Room</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="schedule-list">
+                                <tr>
+                                    <td>Mathematics 101</td>
+                                    <td>Monday</td>
+                                    <td>10:00 AM</td>
+                                    <td>A201</td>
+                                    <td>
+                                        <button class="btn" style="padding: 6px 12px; font-size: 14px;">Edit</button>
+                                        <button class="btn btn-danger" style="padding: 6px 12px; font-size: 14px;">Delete</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Physics 202</td>
+                                    <td>Wednesday</td>
+                                    <td>2:00 PM</td>
+                                    <td>B105</td>
+                                    <td>
+                                        <button class="btn" style="padding: 6px 12px; font-size: 14px;">Edit</button>
+                                        <button class="btn btn-danger" style="padding: 6px 12px; font-size: 14px;">Delete</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Reports Section -->
+                <div id="reports" class="section hidden">
+                    <h2>📈 Attendance Reports</h2>
+                    <div class="form-group">
+                        <label for="report-course">Select Course</label>
+                        <select id="report-course">
+                            <option value="">All Courses</option>
+                            <option value="math101">Mathematics 101</option>
+                            <option value="physics202">Physics 202</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="report-date">Date Range</label>
+                        <input type="date" id="report-start"> to <input type="date" id="report-end">
+                    </div>
+                    <button class="btn" onclick="generateReport()">Generate Report</button>
+                    
+                    <div class="card">
+                        <h3>Attendance Summary</h3>
+                        <table class="attendance-list">
+                            <thead>
+                                <tr>
+                                    <th>Student Name</th>
+                                    <th>Student ID</th>
+                                    <th>Course</th>
+                                    <th>Attendance Rate</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>John Doe</td>
+                                    <td>12345</td>
+                                    <td>Mathematics 101</td>
+                                    <td>95%</td>
+                                    <td class="status-present">Good</td>
+                                </tr>
+                                <tr>
+                                    <td>Jane Smith</td>
+                                    <td>12346</td>
+                                    <td>Mathematics 101</td>
+                                    <td>85%</td>
+                                    <td class="status-present">Good</td>
+                                </tr>
+                                <tr>
+                                    <td>Mike Johnson</td>
+                                    <td>12347</td>
+                                    <td>Physics 202</td>
+                                    <td>70%</td>
+                                    <td class="status-absent">Warning</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Settings Section -->
+                <div id="settings" class="section hidden">
+                    <h2>⚙️ Settings</h2>
+                    <div class="card">
+                        <h3>Notification Preferences</h3>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="email-notifications" checked> Email notifications for attendance
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="sms-notifications"> SMS notifications for schedule changes
+                            </label>
+                        </div>
+                        <button class="btn">Save Settings</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mock student data
+        const students = {
+            'STUDENT12345': {
+                name: 'John Doe',
+                id: '12345',
+                course: 'Mathematics 101',
+                photo: 'https://placehold.co/80x80/4f46e5/white?text=JD'
+            },
+            'STUDENT12346': {
+                name: 'Jane Smith',
+                id: '12346',
+                course: 'Physics 202',
+                photo: 'https://placehold.co/80x80/10b981/white?text=JS'
+            }
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Handle form submission
+            document.getElementById('registration-form')?.addEventListener('submit', function(e) {
+                e.preventDefault();
+                generateQRCode();
+            });
+
+            // Initialize QR scanner
+            initQRScanner();
+        });
+
+        // Show specific section
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionId).classList.remove('hidden');
+            
+            // Update active sidebar link
+            document.querySelectorAll('.sidebar a').forEach(link => {
+                link.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+
+        // Tab switching
+        function switchTab(tabId, element) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Deactivate all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Activate selected tab and content
+            document.getElementById(tabId).classList.add('active');
+            element.classList.add('active');
+        }
+
+        // Generate QR Code for student registration
+        function generateQRCode() {
+            const studentData = {
+                name: document.getElementById('student-name').value,
+                email: document.getElementById('student-email').value,
+                id: document.getElementById('student-id').value,
+                course: document.getElementById('student-course').value
+            };
+            
+            const qrData = JSON.stringify(studentData);
+            const canvas = document.getElementById('qr-canvas');
+            const qr = new QRious({
+                element: canvas,
+                value: qrData,
+                size: 200
+            });
+            
+            document.getElementById('qr-preview').style.display = 'block';
+        }
+
+        // Download QR Code
+        function downloadQR() {
+            const canvas = document.getElementById('qr-canvas');
+            const link = document.createElement('a');
+            link.download = 'student-qr-code.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        // Initialize QR Scanner
+        function initQRScanner() {
+            const video = document.getElementById('qr-video');
+            const status = document.getElementById('qr-status');
+            
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+                    .then(function(stream) {
+                        video.srcObject = stream;
+                        video.play();
+                        status.textContent = 'Scanning for QR codes...';
+                        startScanning();
+                    })
+                    .catch(function(err) {
+                        status.textContent = 'Error accessing camera: ' + err.message;
+                        console.error('Camera error:', err);
+                    });
+            } else {
+                status.textContent = 'Camera not supported in this browser.';
+            }
+        }
+
+        // Start QR code scanning
+        function startScanning() {
+            const video = document.getElementById('qr-video');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            function scanFrame() {
+                if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                    canvas.height = video.videoHeight;
+                    canvas.width = video.videoWidth;
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    
+                    try {
+                        const code = jsQR(imageData.data, imageData.width, imageData.height);
+                        if (code) {
+                            processQRCode(code.data);
+                            return;
+                        }
+                    } catch (e) {
+                        console.error('QR scanning error:', e);
+                    }
+                }
+                requestAnimationFrame(scanFrame);
+            }
+            
+            scanFrame();
+        }
+
+        // Process scanned QR code
+        function processQRCode(data) {
+            try {
+                const studentInfo = JSON.parse(data);
+                displayStudentInfo(studentInfo);
+            } catch (e) {
+                document.getElementById('qr-status').textContent = 'Invalid QR code format';
+            }
+        }
+
+        // Display student information
+        function displayStudentInfo(student) {
+            document.getElementById('student-name-display').textContent = student.name;
+            document.getElementById('student-id-display').textContent = 'Student ID: ' + student.id;
+            document.getElementById('student-course-display').textContent = 'Course: ' + student.course;
+            document.getElementById('student-avatar').src = students[student.id]?.photo || 'https://placehold.co/80x80/cccccc/white?text=No+Photo';
+            document.getElementById('student-info-display').classList.remove('hidden');
+        }
+
+        // Mark attendance
+        function markAttendance() {
+            const studentName = document.getElementById('student-name-display').textContent;
+            alert(`Attendance marked for ${studentName}!`);
+            document.getElementById('student-info-display').classList.add('hidden');
+            document.getElementById('qr-status').textContent = 'Scanning for QR codes...';
+        }
+
+        // Course management functions
+        function showAddCourseForm() {
+            document.getElementById('add-course-form').classList.remove('hidden');
+        }
+
+        function hideAddCourseForm() {
+            document.getElementById('add-course-form').classList.add('hidden');
+        }
+
+        function addCourse() {
+            const courseName = document.getElementById('course-name').value;
+            const courseCode = document.getElementById('course-code').value;
+            
+            if (courseName && courseCode) {
+                const tbody = document.getElementById('courses-list');
+                const newRow = tbody.insertRow();
+                newRow.innerHTML = `
+                    <td>${courseName}</td>
+                    <td>${courseCode}</td>
+                    <td>${document.getElementById('course-instructor').value}</td>
+                    <td>${document.getElementById('course-credits').value}</td>
+                    <td>
+                        <button class="btn" style="padding: 6px 12px; font-size: 14px;">Edit</button>
+                        <button class="btn btn-danger" style="padding: 6px 12px; font-size: 14px;">Delete</button>
+                    </td>
+                `;
+                hideAddCourseForm();
+                alert('Course added successfully!');
+            }
+        }
+
+        // Schedule management functions
+        function showAddScheduleForm() {
+            document.getElementById('add-schedule-form').classList.remove('hidden');
+        }
+
+        function hideAddScheduleForm() {
+            document.getElementById('add-schedule-form').classList.add('hidden');
+        }
+
+        function addSchedule() {
+            const course = document.getElementById('schedule-course').value;
+            const day = document.getElementById('schedule-day').value;
+            const time = document.getElementById('schedule-time').value;
+            const room = document.getElementById('schedule-room').value;
+            
+            if (course && day && time && room) {
+                const tbody = document.getElementById('schedule-list');
+                const newRow = tbody.insertRow();
+                newRow.innerHTML = `
+                    <td>${course === 'math101' ? 'Mathematics 101' : 'Physics 202'}</td>
+                    <td>${day.charAt(0).toUpperCase() + day.slice(1)}</td>
+                    <td>${formatTime(time)}</td>
+                    <td>${room}</td>
+                    <td>
+                        <button class="btn" style="padding: 6px 12px; font-size: 14px;">Edit</button>
+                        <button class="btn btn-danger" style="padding: 6px 12px; font-size: 14px;">Delete</button>
+                    </td>
+                `;
+                hideAddScheduleForm();
+                alert('Schedule added successfully!');
+            }
+        }
+
+        function formatTime(timeString) {
+            const [hours, minutes] = timeString.split(':');
+            const hour = parseInt(hours);
+            const ampm = hour >= 12 ? 'PM' : 'AM';
+            const displayHour = hour % 12 || 12;
+            return `${displayHour}:${minutes} ${ampm}`;
+        }
+
+        // Generate report
+        function generateReport() {
+            alert('Report generated successfully! In a real application, this would export a detailed PDF report.');
+        }
+    </script>
+</body>
+</html>
